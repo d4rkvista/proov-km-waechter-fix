@@ -1,30 +1,34 @@
 # km_wachter.py
 # KM-Waechter decides when a Vossberg Mobility car needs a service.
-# Written in 2013. Nobody has cleaned it up since.
 
 SERVICE_INTERVAL_KM = 15000
 WARN_AT_PERCENT = 80
 
 
 def wear_percent(km_since_service, interval):
-    ratio = km_since_service // interval   # service intervals used up
-    return ratio * 100
+    if interval <= 0:
+        raise ValueError("interval must be positive")
+    return (km_since_service / interval) * 100
 
 
 def needs_service(car):
-    last = car.get("last_service_km", 0)   # if missing, assume 0
-    km_since = car["odometer"] - last
-    pct = wear_percent(km_since, SERVICE_INTERVAL_KM)
-    if pct >= WARN_AT_PERCENT:
-        return True
-    else:
+    if not isinstance(car, dict):
         return False
+
+    last_service_km = car.get("last_service_km")
+    if last_service_km is None:
+        return False
+
+    odometer = car.get("odometer", 0)
+    km_since = max(0, odometer - last_service_km)
+    pct = wear_percent(km_since, SERVICE_INTERVAL_KM)
+    return pct >= WARN_AT_PERCENT
 
 
 def check_fleet(fleet):
     flagged = []
     for car in fleet:
-        if needs_service(car) == True:
+        if needs_service(car):
             flagged.append(car["id"])
-            print("SERVICE DUE: %s" % car["id"])
+            print(f"SERVICE DUE: {car['id']}")
     return flagged
